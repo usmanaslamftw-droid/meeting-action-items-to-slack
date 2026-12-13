@@ -24,10 +24,11 @@ function decodeEntities(s) {
 
 export function kindFromHint(hint) {
   const h = String(hint).toLowerCase();
-  if (h.includes('google doc') || h.includes('word')) return 'doc';
-  if (h.includes('google slide') || h.includes('presentation')) return 'slides';
-  if (h.includes('sheet') || h.includes('spreadsheet') || h.includes('csv')) return 'sheet';
-  if (h.includes('text') || h.includes('markdown') || h.includes('rtf')) return 'text';
+  if (h.includes('vnd.google-apps.document') || h.includes('google doc') || h.includes('document')) return 'doc';
+  if (h.includes('vnd.google-apps.presentation') || h.includes('presentation') || h.includes('slide')) return 'slides';
+  if (h.includes('vnd.google-apps.spreadsheet') || h.includes('sheet') || h.includes('spreadsheet')) return 'sheet';
+  if (h.includes('text') || h.includes('markdown') || h.includes('rtf') || h.includes('csv')) return 'text';
+  if (h.includes('pdf')) return 'pdf';
   return '';
 }
 export function kindFromMime(m) {
@@ -43,18 +44,23 @@ export function kindFromMime(m) {
 // Drive folders). Main folder page as fallback. Both are parseable without a key.
 export function parseFolderHtml(html) {
   const out = [];
-  const re = /<a([^>]*)href="(?:https:\/\/drive\.google\.com\/)?(?:file\/d\/([A-Za-z0-9_-]+)\/view|open\?id=([A-Za-z0-9_-]+))[^"]*"([^>]*)>([\s\S]*?)<\/a>/gi;
-  let m;
-  while ((m = re.exec(html))) {
-    const id = m[2] || m[3];
-    const attrs = (m[1] || '') + (m[4] || '');
-    const inner = m[5];
-    const aria = attrs.match(/aria-label="([^"]+)"/i) || inner.match(/aria-label="([^"]+)"/i);
-    const title = inner.match(/title="([^"]+)"/i);
-    const name = (aria && aria[1]) || (title && title[1]) || '';
-    if (!name) continue;
-    const info = inner.match(/class="flip-entry-info"[^>]*>([^<]{0,80})</i);
-    out.push({ id, name: decodeEntities(name).trim(), hint: info ? decodeEntities(info[1]).trim() : '' });
+  const marker = '<div class="flip-entry"';
+  let idx = 0;
+  while ((idx = html.indexOf(marker, idx)) !== -1) {
+    const next = html.indexOf(marker, idx + marker.length);
+    const chunk = html.slice(idx, next === -1 ? html.length : next);
+    idx = next === -1 ? html.length : next;
+    const idm = chunk.match(/id="entry-([A-Za-z0-9_-]+)"/);
+    if (!idm) continue;
+    const title = chunk.match(/<div class="flip-entry-title">([^<]*)<\/div>/);
+    if (!title || !title[1].trim()) continue;
+    const mime = chunk.match(/drive-thirdparty\.googleusercontent\.com\/16\/type\/([^"]+)/);
+    const alt = chunk.match(/<img src="https:\/\/lh3\.googleusercontent\.com[^>]*alt="([^"]*)"/);
+    out.push({
+      id: idm[1],
+      name: decodeEntities(title[1].trim()),
+      hint: (mime && mime[1]) || (alt && alt[1]) || '',
+    });
   }
   const seen = new Set();
   return out.filter(f => !seen.has(f.id) && seen.add(f.id));
@@ -96,8 +102,14 @@ const SLIDES_EXPORT = id => `https://docs.google.com/presentation/d/${id}/export
 const SHEET_EXPORT = id => `https://docs.google.com/spreadsheets/d/${id}/export?format=csv`;
 const UC_DOWNLOAD = id => `https://drive.google.com/uc?export=download&id=${id}`;
 
-function isReadableText(ct) {
-  return /^text\/(?!html)/.test(ct) || /^application\/(json|xml|csv)/.test(ct);
+function isReadableText(ct, head) {
+  // Text content types are fine unless it is an HTML page.
+  if (/^text\/(?!html)/.test(ct)) return true;
+  if (/^application\/(json|xml|csv)/.test(ct)) return true;
+  // Google serves plain uploads (txt, md, code) as octet-stream; accept them
+  // unless the body is really an HTML page (or a virus-scan warning page).
+  if (ct === 'application/octet-stream') return !/^<!doctype html|^<html|^\s*<img/i.test(String(head || ''));
+  return false;
 }
 
 export async function fetchDocumentText(id, kind) {
@@ -110,7 +122,8 @@ export async function fetchDocumentText(id, kind) {
   for (const a of attempts) {
     try {
       const { ct, buf } = await fetchBytes(a.u, 700_000);
-      if (!isReadableText(ct)) { lastErr = new Error('not text'); continue; }
+      const head = buf.toString('utf8').slice(0, 400);
+      if (!isReadableText(ct, head)) { lastErr = new Error('not text'); continue; }
       return buf.toString('utf8').slice(0, 250_000);
     } catch (e) { lastErr = e; }
   }
