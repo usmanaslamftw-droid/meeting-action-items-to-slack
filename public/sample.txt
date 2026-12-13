@@ -1,0 +1,13 @@
+[00:00:05] Maya Chen: Okay, let's get started. Quick sync on the Q1 launch.
+[00:00:40] Daniel Ortiz: The pricing page is still in review. Legal hasn't signed off.
+[00:01:10] Maya Chen: Daniel, can you chase legal and get sign-off by Wednesday?
+[00:01:15] Daniel Ortiz: Sure, will do.
+[00:02:02] Priya Nair: The onboarding emails are drafted. I'll send them to Maya for review by end of day.
+[00:02:30] Maya Chen: Great. We need to update the help center articles before launch.
+[00:03:10] Sam Lee: I can take that. I'll update the help center articles by next Friday.
+[00:03:45] Maya Chen: Also, could you set up the launch dashboard in Looker?
+[00:03:50] Priya Nair: Yep, I can do that.
+[00:04:20] Daniel Ortiz: I think the beta feedback was mostly positive.
+[00:04:55] Maya Chen: Sam will schedule the customer webinar for the 20th of January.
+Action item: Maya to book the retro for after launch.
+[00:05:30] Maya Chen: Thanks everyone, I'll see you Monday.

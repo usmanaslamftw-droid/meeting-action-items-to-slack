@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting recap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1c1915;
+    --ink-soft: #5c564e;
+    --line: #e4ddd2;
+    --paper: #f6f1ea;
+    --card: #fffcf8;
+    --accent: #9a3412;
+    --accent-soft: #fde7dc;
+    --good: #3f6b4e;
+    --warn: #9a6b12;
+    --low: #8a4b3b;
+    --shadow: 0 1px 2px rgba(60, 40, 20, .05), 0 8px 24px rgba(60, 40, 20, .05);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  header.app {
+    display: flex; align-items: baseline; gap: 14px;
+    padding: 22px 32px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+  }
+  header.app h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  header.app .sub { color: var(--ink-soft); font-size: 13px; }
+  header.app .sub em { font-family: "IBM Plex Serif", serif; font-style: italic; color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 32px 80px; }
+
+  .steps { display: flex; gap: 22px; margin-bottom: 22px; font-size: 13px; color: var(--ink-soft); }
+  .steps span { display: flex; align-items: center; gap: 8px; }
+  .steps .n {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 1px solid var(--line); display: grid; place-items: center;
+    font-size: 11px; font-weight: 600;
+  }
+  .steps .on { color: var(--ink); }
+  .steps .on .n { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .steps .done .n { background: var(--good); color: #fff; border-color: var(--good); }
+
+  .seg { display: inline-flex; gap: 4px; background: #efe9e0; border: 1px solid var(--line); border-radius: 10px; padding: 4px; margin-bottom: 18px; }
+  .seg button { border: none; background: none; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; padding: 7px 14px; border-radius: 7px; cursor: pointer; }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+  textarea, input[type=text], input[type=url], select {
+    font: inherit; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%;
+  }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: #c2410c; }
+  textarea { resize: vertical; min-height: 280px; line-height: 1.55; }
+  label.field { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px; }
+  .row { display: grid; grid-template-columns: 1fr 180px; gap: 14px; margin-bottom: 14px; }
+  .hint { color: var(--ink-soft); font-size: 12.5px; margin: 8px 0 0; }
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 12px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    border-radius: 8px; padding: 9px 16px; border: 1px solid transparent;
+  }
+  button.primary { background: var(--accent); color: #fff; }
+  button.primary:hover { background: #7c2d12; }
+  button.primary:disabled { background: #d6cfc6; cursor: not-allowed; }
+  button.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+  button.ghost:hover { background: #f3eee7; }
+  button.link { background: none; border: none; color: var(--ink-soft); padding: 4px 6px; font-weight: 500; font-size: 13px; }
+  button.link:hover { color: var(--accent); }
+  button.danger { background: none; border: none; color: #b9b1a6; padding: 6px; font-size: 16px; line-height: 1; }
+  button.danger:hover { color: var(--accent); }
+  details { font-size: 13px; }
+  details summary { cursor: pointer; color: var(--ink-soft); font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+
+  .meta { display: grid; grid-template-columns: 1.4fr 180px 1fr; gap: 14px; margin-bottom: 18px; }
+  .summary { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 14px; }
+  .summary strong { color: var(--ink); font-weight: 600; }
+
+  .filerow {
+    display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center;
+    padding: 10px 14px; border-top: 1px solid var(--line);
+  }
+  .filerow:first-of-type { border-top: none; }
+  .filerow .fname { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filerow .fkind { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); padding: 1px 6px; border-radius: 99px; background: #efe9e0; white-space: nowrap; }
+  .filerow.off { opacity: .45; }
+
+  .dochead {
+    display: flex; align-items: baseline; gap: 8px; margin: 14px 0 2px; padding: 0 4px;
+    font-size: 12.5px; font-weight: 600; color: var(--ink);
+  }
+  .dochead::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); align-self: center; }
+  .dochead .dcount { color: var(--ink-soft); font-weight: 500; font-size: 12px; }
+  .docsep { margin: 12px 16px 0; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+
+  .item {
+    display: grid; grid-template-columns: 28px 1fr 200px 150px 28px; gap: 10px; align-items: start;
+    padding: 12px 14px; border-top: 1px solid var(--line);
+  }
+  .item:first-of-type { border-top: none; }
+  .item.off { opacity: .4; }
+  .item textarea { min-height: 0; padding: 7px 9px; }
+  .item input, .item select { padding: 7px 9px; }
+  .item .src { grid-column: 2 / 5; font-size: 12px; color: var(--ink-soft); margin: -2px 0 2px; }
+  .item .src::before { content: "from the transcript: "; font-style: italic; font-family: "IBM Plex Serif", serif; }
+  .check { width: 18px; height: 18px; margin-top: 8px; accent-color: var(--accent); }
+  .badge { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 99px; margin-left: 6px; }
+  .badge.high { background: #e5f0e8; color: var(--good); }
+  .badge.medium { background: #f8efd8; color: var(--warn); }
+  .badge.low { background: var(--accent-soft); color: var(--low); }
+  .cols { display: grid; grid-template-columns: 28px 1fr 200px 150px 28px; gap: 10px; padding: 0 14px 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
+
+  .empty { padding: 36px 20px; text-align: center; color: var(--ink-soft); }
+  .empty strong { display: block; color: var(--ink); margin-bottom: 4px; }
+
+  .layout { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
+  .preview { position: sticky; top: 18px; }
+  .preview h2 { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); margin: 0; padding: 14px 16px 0; }
+  .slack {
+    margin: 12px 16px 16px; background: #1a1d21; color: #d1d2d3; border-radius: 8px; padding: 14px 16px;
+    font: 14px/1.45 "Lato", "IBM Plex Sans", sans-serif; white-space: pre-wrap; word-break: break-word;
+  }
+  .slack b { color: #fff; }
+  .slack i { color: #ababad; }
+  .postbox { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .postbox .note { font-size: 12px; color: var(--ink-soft); margin: 0; }
+  .status { font-size: 13px; padding: 8px 10px; border-radius: 8px; }
+  .status.ok { background: #e5f0e8; color: var(--good); }
+  .status.err { background: var(--accent-soft); color: var(--low); }
+
+  .hidden { display: none; }
+  @media (max-width: 860px) {
+    .layout, .meta, .row { grid-template-columns: 1fr; }
+    .item, .cols { grid-template-columns: 24px 1fr; }
+    .item .owner, .item .due, .item .src { grid-column: 2; }
+    .cols span:nth-child(n+3) { display: none; }
+    main { padding: 18px 14px 60px; }
+    header.app { padding: 16px 14px; }
+  }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>Meeting recap</h1>
+  <div class="sub">Transcript in, <em>reviewed</em> action items out, one Slack post.</div>
+</header>
+<main>
+  <div class="steps">
+    <span id="step1" class="on"><span class="n">1</span> Get a transcript</span>
+    <span id="step2"><span class="n">2</span> Review</span>
+    <span id="step3"><span class="n">3</span> Post to Slack</span>
+  </div>
+
+  <section id="stage-input" class="panel" style="padding:20px">
+    <div class="seg" id="source-seg">
+      <button class="seg-btn on" data-src="paste" type="button">Paste a transcript</button>
+      <button class="seg-btn" data-src="folder" type="button">Google Drive folder</button>
+    </div>
+
+    <div class="row">
+      <div>
+        <label class="field" for="title">Meeting</label>
+        <input id="title" type="text" placeholder="e.g. Q1 launch sync" maxlength="120">
+      </div>
+      <div>
+        <label class="field" for="date">Date</label>
+        <input id="date" type="text">
+      </div>
+    </div>
+
+    <div id="paste-panel">
+      <label class="field" for="transcript">Transcript</label>
+      <textarea id="transcript" placeholder="Paste a transcript — Zoom, Google Meet, Teams, Otter, or plain notes all work. Lines like “Maya: I'll send the deck by Friday” are enough."></textarea>
+      <div class="bar">
+        <span class="hint" id="input-hint">Nothing is uploaded. Extraction runs in your browser.</span>
+        <span style="display:flex;gap:8px">
+          <button class="ghost" id="sample-btn" type="button">Try a sample</button>
+          <button class="primary" id="extract-btn" type="button">Find action items</button>
+        </span>
+      </div>
+    </div>
+
+    <div id="folder-panel" class="hidden">
+      <label class="field" for="folder-url">Public Google Drive folder link</label>
+      <input id="folder-url" type="url" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" spellcheck="false">
+      <p class="hint">The folder must be shared to “Anyone with the link”. The app reads the documents directly from Google — nothing is uploaded to us.</p>
+      <div class="bar">
+        <span class="hint">Google Docs, Slides, .txt and .md are read. PDFs and subfolders are skipped.</span>
+        <button class="ghost" id="fetch-btn" type="button">Fetch folder</button>
+      </div>
+      <div id="file-list" class="hidden" style="margin-top:14px"></div>
+      <div id="folder-bar" class="bar hidden">
+        <span class="hint" id="files-hint"></span>
+        <button class="primary" id="extract-files-btn" type="button">Extract action items</button>
+      </div>
+      <div id="folder-status" style="margin-top:10px"></div>
+      <details id="key-opt" style="margin-top:12px">
+        <summary>Folder not showing files?</summary>
+        <p class="hint">Create a free Drive API key (Google Cloud → APIs &amp; Services → Credentials → Create API key), then paste it here. Stored in this browser only. A public folder normally needs no key.</p>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="drive-key" type="text" placeholder="AIza…" autocomplete="off" spellcheck="false">
+          <button class="ghost" id="key-fetch-btn" type="button">Retry with key</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section id="stage-review" class="hidden">
+    <div class="layout">
+      <div>
+        <p class="summary" id="summary"></p>
+        <div class="panel" id="list"></div>
+        <div class="bar">
+          <button class="link" id="back-btn" type="button">← Back to source</button>
+          <button class="ghost" id="add-btn" type="button">+ Add an item</button>
+        </div>
+      </div>
+      <aside class="panel preview">
+        <h2>Slack preview</h2>
+        <div class="slack" id="preview"></div>
+        <div class="postbox">
+          <label class="field" for="notes">Note above the list (optional)</label>
+          <textarea id="notes" style="min-height:64px" maxlength="500" placeholder="One line of context, e.g. decisions made."></textarea>
+          <label class="field" for="webhook" style="margin-top:6px">Slack webhook URL</label>
+          <input id="webhook" type="url" placeholder="https://hooks.slack.com/services/…" autocomplete="off" spellcheck="false">
+          <p class="note" id="hook-note">In Slack, add the Incoming Webhooks app and pick a channel to get this URL. It is remembered in this browser only; the app relays the post and never stores it.</p>
+          <button class="primary" id="post-btn" type="button">Post to Slack</button>
+          <div id="status"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+<script type="module">
+import { extractActionItems, buildSlackMessage } from './extract.js';
+
+const $ = id => document.getElementById(id);
+const state = {
+  mode: 'paste',        // paste | folder
+  docs: [],             // [{ name, speakers, items: [{id, task, owner, due, confidence, source, include}] }]
+  files: [],            // folder listing [{id, name, kind, checked}]
+};
+let idSeq = 1;
+
+$('date').value = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+const savedHook = localStorage.getItem('meeting-recap-webhook') || '';
+$('webhook').value = savedHook;
+$('folder-url').value = localStorage.getItem('meeting-recap-folder') || '';
+$('drive-key').value = localStorage.getItem('meeting-recap-drive-key') || '';
+let hasDefaultWebhook = false;
+fetch('/api/config').then(r => r.json()).then(c => {
+  hasDefaultWebhook = c.hasDefaultWebhook;
+  if (hasDefaultWebhook) {
+    $('webhook').placeholder = 'Team channel (default). Paste a URL to post elsewhere.';
+    $('hook-note').textContent = 'Posts to the team channel set up for this app unless you paste a different webhook.';
+  }
+}).catch(() => {});
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function allItems() { return state.docs.flatMap(d => d.items); }
+
+const KIND_LABEL = { doc: 'Doc', slides: 'Slides', sheet: 'Sheet', text: 'Text', pdf: 'PDF', '': 'File' };
+
+function render() {
+  const included = allItems().filter(i => i.include && i.task.trim());
+  const unassigned = included.filter(i => !i.owner.trim()).length;
+  const speakers = [...new Set(state.docs.flatMap(d => d.speakers))];
+  const docsWithItems = state.docs.filter(d => d.items.length);
+  $('summary').innerHTML = included.length
+    ? `<strong>${included.length}</strong> action item${included.length === 1 ? '' : 's'} will be posted` +
+      (docsWithItems.length > 1 ? ` · across <strong>${docsWithItems.length}</strong> documents` : '') +
+      (unassigned ? ` · <strong>${unassigned}</strong> still unassigned` : '') +
+      (speakers.length ? ` · speakers found: ${speakers.map(esc).join(', ')}` : '')
+    : '';
+
+  const opts = [''].concat(speakers).map(s => `<option value="${esc(s)}">${s ? esc(s) : 'Unassigned'}</option>`).join('');
+  const head = `<div class="cols"><span></span><span>Action</span><span>Owner</span><span>Due</span><span></span></div>`;
+  const rowsFor = d => d.items.map(i => {
+    const known = !i.owner || d.speakers.includes(i.owner);
+    return `<div class="item ${i.include ? '' : 'off'}" data-id="${i.id}">
+      <input class="check" type="checkbox" data-k="include" ${i.include ? 'checked' : ''} title="Include in the post">
+      <div>
+        <textarea data-k="task" rows="2">${esc(i.task)}</textarea>
+        ${i.source ? `<div class="src">${esc(i.source)}</div>` : ''}
+      </div>
+      <div class="owner">
+        <select data-k="owner">${opts}${known ? '' : `<option value="${esc(i.owner)}" selected>${esc(i.owner)}</option>`}</select>
+        <span class="badge ${i.confidence}" title="${i.confidence === 'high' ? 'Clear commitment or request' : i.confidence === 'medium' ? 'Worth a second look' : 'Guess — confirm or drop it'}">${i.confidence}</span>
+      </div>
+      <input class="due" data-k="due" type="text" value="${esc(i.due)}" placeholder="e.g. Friday">
+      <button class="danger" data-k="remove" type="button" title="Remove">×</button>
+    </div>`;
+  }).join('');
+
+  let html = '';
+  const showHeads = state.docs.length > 1;
+  state.docs.forEach((d, di) => {
+    if (!d.items.length) return;
+    if (showHeads) html += `<div class="dochead">${esc(d.name || 'Untitled document')} <span class="dcount">${d.items.filter(i => i.include && i.task.trim()).length} item${d.items.length === 1 ? '' : 's'}</span></div>`;
+    if (di === 0) html += head;
+    html += rowsFor(d);
+  });
+  $('list').innerHTML = html || `<div class="empty"><strong>No action items found.</strong>Add one manually, or edit the transcript and try again.</div>`;
+  for (const sel of $('list').querySelectorAll('select')) {
+    const item = allItems().find(i => i.id === sel.closest('.item').dataset.id);
+    if (item) sel.value = item.owner;
+  }
+  renderPreview();
+}
+
+function renderPreview() {
+  const title = $('title').value;
+  const date = $('date').value;
+  const notes = $('notes').value;
+  const parts = [];
+  state.docs.forEach(d => {
+    const items = d.items.filter(i => i.include !== false && i.task.trim());
+    if (!items.length) return;
+    const heading = title ? `${title}${d.name && state.docs.length > 1 ? ' — ' + d.name : ''}` : d.name || '';
+    const msg = buildSlackMessage({ title: heading, date, notes, items });
+    parts.push({ name: d.name, text: msg.text, blocks: msg.blocks });
+  });
+  const html = parts.map((p, i) =>
+    (parts.length > 1 ? `<div class="docsep">${esc(p.name || 'Document ' + (i + 1))}</div>` : '') +
+    esc(p.text).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>')
+  ).join('');
+  $('preview').innerHTML = html || '<div class="slack">_No action items._</div>';
+  state._parts = parts;
+}
+
+function setStage(review) {
+  $('stage-input').classList.toggle('hidden', review);
+  $('stage-review').classList.toggle('hidden', !review);
+  $('step1').className = review ? 'done' : 'on';
+  $('step2').className = review ? 'on' : '';
+}
+
+/* ---- Source mode switch ---- */
+document.querySelectorAll('#source-seg .seg-btn').forEach(btn => {
+  btn.onclick = () => {
+    state.mode = btn.dataset.src;
+    document.querySelectorAll('#source-seg .seg-btn').forEach(b => b.classList.toggle('on', b === btn));
+    $('paste-panel').classList.toggle('hidden', state.mode !== 'paste');
+    $('folder-panel').classList.toggle('hidden', state.mode !== 'folder');
+  };
+});
+
+/* ---- Paste mode ---- */
+$('extract-btn').onclick = () => {
+  const text = $('transcript').value.trim();
+  if (text.length < 20) { $('input-hint').textContent = 'Paste a transcript first — a few lines is enough.'; return; }
+  const r = extractActionItems(text);
+  state.docs = [{ name: '', speakers: r.speakers, items: r.items }];
+  setStage(true);
+  render();
+};
+
+$('sample-btn').onclick = async () => {
+  $('transcript').value = await (await fetch('sample.txt')).text();
+  $('title').value = $('title').value || 'Q1 launch sync';
+};
+
+/* ---- Folder mode ---- */
+function showFolderStatus(cls, text) {
+  const box = $('folder-status');
+  box.className = 'status ' + cls;
+  box.textContent = text;
+}
+
+function renderFiles() {
+  const rows = state.files.map(f => `
+    <div class="filerow ${f.checked ? '' : 'off'}" data-id="${esc(f.id)}">
+      <input class="check" type="checkbox" ${f.checked ? 'checked' : ''} title="Include this file">
+      <span class="fname" title="${esc(f.name)}">${esc(f.name)}</span>
+      <span class="fkind">${KIND_LABEL[f.kind] || 'File'}</span>
+    </div>`).join('');
+  $('file-list').innerHTML = rows;
+  $('file-list').classList.remove('hidden');
+  const readable = state.files.filter(f => f.checked).length;
+  $('files-hint').textContent = readable
+    ? `${readable} of ${state.files.length} files selected — Docs, Slides, .txt and .md are read, PDFs are skipped.`
+    : 'Select at least one file to extract from.';
+  $('folder-bar').classList.remove('hidden');
+}
+$('file-list').addEventListener('change', e => {
+  const row = e.target.closest('.filerow'); if (!row) return;
+  const f = state.files.find(x => x.id === row.dataset.id); if (!f) return;
+  f.checked = e.target.checked;
+  row.classList.toggle('off', !f.checked);
+  const readable = state.files.filter(x => x.checked).length;
+  $('files-hint').textContent = readable
+    ? `${readable} of ${state.files.length} files selected — Docs, Slides, .txt and .md are read, PDFs are skipped.`
+    : 'Select at least one file to extract from.';
+});
+
+async function fetchFolder(withKey) {
+  const raw = $('folder-url').value.trim();
+  if (!raw) { showFolderStatus('err', 'Paste a Google Drive folder link first.'); return; }
+  localStorage.setItem('meeting-recap-folder', raw);
+  const key = (withKey ? $('drive-key').value.trim() : '') || '';
+  if (key) localStorage.setItem('meeting-recap-drive-key', key);
+  $('fetch-btn').disabled = true;
+  $('key-fetch-btn').disabled = true;
+  showFolderStatus('', withKey ? 'Reading the folder with your API key…' : 'Reading the folder…');
+  try {
+    const res = await fetch('/api/folder?url=' + encodeURIComponent(raw) + (key ? '&key=' + encodeURIComponent(key) : ''));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      showFolderStatus('err', data.error || 'Could not read the folder.');
+      if (data.needsKey) $('key-opt').open = true;
+      return;
+    }
+    state.files = data.files.map(f => ({ ...f, checked: f.kind !== 'pdf' }));
+    $('key-opt').open = false;
+    $('file-list').classList.add('hidden');
+    $('folder-bar').classList.add('hidden');
+    showFolderStatus('', `Found ${state.files.length} files.`);
+    renderFiles();
+  } catch (err) {
+    showFolderStatus('err', 'Could not reach the app. Try again.');
+  } finally {
+    $('fetch-btn').disabled = false;
+    $('key-fetch-btn').disabled = false;
+  }
+}
+$('fetch-btn').onclick = () => fetchFolder(false);
+$('key-fetch-btn').onclick = () => fetchFolder(true);
+
+$('extract-files-btn').onclick = async () => {
+  const selected = state.files.filter(f => f.checked);
+  if (!selected.length) { showFolderStatus('err', 'Select at least one file first.'); return; }
+  $('extract-files-btn').disabled = true;
+  showFolderStatus('', `Reading ${selected.length} document${selected.length === 1 ? '' : 's'}…`);
+  const docs = [];
+  const skipped = [];
+  for (let i = 0; i < selected.length; i++) {
+    const f = selected[i];
+    showFolderStatus('', `Reading ${i + 1} of ${selected.length}: ${f.name}…`);
+    try {
+      const res = await fetch('/api/document', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: f.id, kind: f.kind || '' }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.text) { skipped.push(f.name); continue; }
+      const r = extractActionItems(data.text);
+      r.items.forEach(it => { it.id = 'i' + (idSeq++); });
+      docs.push({ name: f.name, speakers: r.speakers, items: r.items });
+    } catch (err) { skipped.push(f.name); }
+  }
+  $('extract-files-btn').disabled = false;
+  if (!docs.length) {
+    showFolderStatus('err', skipped.length ? `Could not read any of the selected files.` : 'Nothing to extract.');
+    return;
+  }
+  state.docs = docs;
+  setStage(true);
+  render();
+  if (skipped.length) {
+    showFolderStatus('err', 'Skipped: ' + skipped.join(', ') + '. Everything else is in the review step.');
+  }
+};
+
+/* ---- Review ---- */
+$('back-btn').onclick = () => setStage(false);
+
+$('add-btn').onclick = () => {
+  const last = state.docs[state.docs.length - 1];
+  if (!last) return;
+  last.items.push({ id: 'i' + (idSeq++), task: '', owner: '', due: '', confidence: 'high', source: '', include: true });
+  render();
+  const t = $('list').querySelector('.item:last-of-type textarea');
+  if (t) t.focus();
+};
+
+$('list').addEventListener('input', e => {
+  const row = e.target.closest('.item'); if (!row) return;
+  const item = allItems().find(i => i.id === row.dataset.id); if (!item) return;
+  const k = e.target.dataset.k;
+  if (k === 'include') item.include = e.target.checked;
+  else if (k) item[k] = e.target.value;
+  if (k === 'include') row.classList.toggle('off', !item.include);
+  render();
+});
+$('list').addEventListener('click', e => {
+  if (e.target.dataset.k !== 'remove') return;
+  const id = e.target.closest('.item').dataset.id;
+  for (const d of state.docs) d.items = d.items.filter(i => i.id !== id);
+  render();
+});
+['title', 'date', 'notes'].forEach(id => $(id).addEventListener('input', renderPreview));
+
+$('post-btn').onclick = async () => {
+  const url = $('webhook').value.trim();
+  const box = $('status');
+  if (!(url === '' && hasDefaultWebhook) && !/^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\//.test(url)) {
+    box.className = 'status err'; box.textContent = url ? 'That does not look like a Slack incoming-webhook URL.' : 'Paste your Slack webhook URL first.'; return;
+  }
+  const parts = state._parts || [];
+  if (!parts.length) { box.className = 'status err'; box.textContent = 'Nothing to post — every item is unchecked or empty.'; return; }
+  if (url) localStorage.setItem('meeting-recap-webhook', url);
+  $('post-btn').disabled = true;
+  box.className = 'status'; box.textContent = 'Posting…';
+  let posted = 0;
+  try {
+    for (let i = 0; i < parts.length; i++) {
+      box.textContent = `Posting ${i + 1} of ${parts.length}…`;
+      const res = await fetch('/api/post', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: url || undefined, text: parts[i].text, blocks: parts[i].blocks }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || ('Slack returned ' + res.status));
+      posted++;
+    }
+    const count = parts.reduce((n, p) => n + (p.text.match(/• /g) || []).length, 0);
+    box.className = 'status ok';
+    box.textContent = posted > 1 ? `Posted. ${posted} messages (${count} action items) sent to Slack.` : `Posted. ${count} action item${count === 1 ? '' : 's'} sent to Slack.`;
+    $('step3').className = 'done';
+  } catch (err) {
+    box.className = 'status err';
+    box.textContent = `Posted ${posted} of ${parts.length} — then stopped: ${err.message}`;
+  } finally {
+    $('post-btn').disabled = false;
+  }
+};
+</script>
+</body>
+</html>
