@@ -37,5 +37,4 @@ title is set).
 
 
 ## Docs
-- [Design notes](docs/DESIGN.md) — problem framing, the "rules not a model" decision,
-  architecture, extraction rules, what was deliberately left out, and testing.
+- [Design document](docs/DESIGN.md): the business case, how the tool runs step by step, and the technical implementation.

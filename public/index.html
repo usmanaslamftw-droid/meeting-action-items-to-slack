@@ -422,7 +422,7 @@ async function fetchFolder(withKey) {
       if (data.needsKey) $('key-opt').open = true;
       return;
     }
-    state.files = data.files.map(f => ({ ...f, checked: f.kind !== 'pdf' }));
+    state.files = data.files.map(f => ({ ...f, checked: ['doc', 'slides', 'sheet', 'text'].includes(f.kind) }));
     $('key-opt').open = false;
     $('file-list').classList.add('hidden');
     $('folder-bar').classList.add('hidden');
