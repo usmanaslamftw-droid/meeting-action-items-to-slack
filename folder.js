@@ -76,7 +76,7 @@ export async function listViaScrape(id) {
     try {
       const { buf } = await fetchBytes(url, 4_000_000);
       const files = parseFolderHtml(buf.toString('utf8'));
-      if (files.length) return files.map(f => ({ id: f.id, name: f.name, kind: kindFromHint(f.hint) }));
+      if (files.length) return files.map(f => ({ id: f.id, name: f.name, kind: kindFromHint(f.hint) || (/\.(txt|md|vtt|srt|csv)$/i.test(f.name) ? 'text' : '') }));
       lastErr = new Error('folder has no visible files');
     } catch (e) {
       lastErr = e.message === 'HTTP 404'

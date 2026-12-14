@@ -52,6 +52,9 @@ export function parseTranscript(raw) {
   for (let line of lines) {
     line = line.trim();
     if (!line || line === 'WEBVTT' || /^\d+$/.test(line)) continue;
+    // Markdown headings are section labels, not speech.
+    if (/^#{1,6}\s/.test(line)) { pendingSpeaker = null; utterances.push({ speaker: null, text: '', heading: true }); continue; }
+    line = line.replace(/^[-*•]\s+(?=(?:action items?|todo|to-do|next steps?|follow[- ]?ups?)\s*[:\-–])/i, '');
     // VTT / SRT timing lines
     if (/^\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}\s*-->/.test(line)) continue;
     // Zoom export style: "Priya Shah  00:04:12" on its own line, text on the next
@@ -71,7 +74,7 @@ export function parseTranscript(raw) {
     pendingSpeaker = null;
 
     const prev = utterances[utterances.length - 1];
-    if (!speaker && prev && !EXPLICIT_RE.test(body)) { prev.text += ' ' + body; continue; }
+    if (!speaker && prev && !prev.heading && !EXPLICIT_RE.test(body)) { prev.text += ' ' + body; continue; }
     utterances.push({ speaker, text: body.trim() });
   }
   return utterances;
@@ -161,6 +164,13 @@ export function extractActionItems(raw) {
       if (!dup.owner && owner) { dup.owner = owner; if (dup.confidence === 'low') dup.confidence = 'medium'; }
       if (!dup.due && due) dup.due = due;
       return dup;
+    }
+    // A short reply like "I'll get them by Wednesday" answers the request just before it:
+    // add the due date to that item instead of creating a vague duplicate.
+    const last = items[items.length - 1];
+    if (last && owner && last.owner === owner && /^\S+(?:\s+\S+)?\s+(?:it|them|that|this|those|these)$/i.test(clean)) {
+      if (!last.due && due) last.due = due;
+      return last;
     }
     // Pronouns ("send them", "fix it") usually need a human to fill in the object.
     if (confidence === 'high' && /\b(?:it|them|that|this|those|these)\b/i.test(clean)) confidence = 'medium';

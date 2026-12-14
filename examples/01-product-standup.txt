@@ -1,0 +1,12 @@
+Product standup - Monday
+
+[00:00:04] Aisha Khan: Morning all, quick round of updates.
+[00:00:30] Bilal Ahmed: The checkout bug is fixed on staging. I'll deploy it to production by Tuesday.
+[00:01:02] Aisha Khan: Great. Sara, can you write the release notes for that fix?
+[00:01:08] Sara Malik: Sure, will do.
+[00:01:40] Omar Farooq: Design for the new settings page is almost done. I'll share the Figma file by end of day.
+[00:02:15] Aisha Khan: We need to update the onboarding checklist before the next release.
+[00:02:40] Bilal Ahmed: I think the API latency looked fine last week.
+[00:03:05] Aisha Khan: Omar, could you also review the mobile mockups with Sara on Thursday?
+[00:03:12] Omar Farooq: Yep, I can do that.
+[00:03:50] Aisha Khan: Thanks everyone, see you tomorrow.
